@@ -20,6 +20,16 @@ pub fn sign_and_verify()-> bool{
 }
 
 
+pub struct MockCard{
+    pub document_id: u32,
+    pub name: String,
+    pub dob: u32, // date of birth (timestamp),
+    pub country_code: [u8; 2], // ISO 3166-1
+}
+
+
+pub fn sign_card(card:MockCard)-> Signature
+
 
 #[cfg(test)]
 mod tests {
