@@ -4,7 +4,27 @@ use p256::{
 };
 use p256::ecdsa::{VerifyingKey, signature::Verifier};
 
+pub trait CanonicalSerialize {
+    fn serialize(&self, buf: &mut Vec<u8>);
+}
 
+
+pub struct MockCard{
+    pub document_id: u32,
+    pub name: String,
+    pub dob: u32, // date of birth (timestamp),
+    pub country_code: u32, // id per country
+}
+
+
+impl CanonicalSerialize for MockCard{
+    fn serialize(&self, buf: &mut Vec<u8>){
+        buf.extend_from_slice(&self.document_id.to_le_bytes()); // byte array in big-endian
+        buf.extend_from_slice(&self.name.as_bytes());
+        buf.extend_from_slice(&self.dob.to_le_bytes());
+        buf.extend_from_slice(&self.country_code.to_le_bytes());
+    }
+}
 
 pub fn sign_and_verify()-> bool{
     let signing_key = SigningKey::generate();
@@ -17,14 +37,6 @@ pub fn sign_and_verify()-> bool{
         Ok(_)=>true,
         Err(_)=>false
     }
-}
-
-
-pub struct MockCard{
-    pub document_id: u32,
-    pub name: String,
-    pub dob: u32, // date of birth (timestamp),
-    pub country_code: [u8; 2], // ISO 3166-1
 }
 
 
