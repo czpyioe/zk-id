@@ -3,9 +3,13 @@ use p256::{
     elliptic_curve::Generate,
 };
 use p256::ecdsa::{VerifyingKey, signature::Verifier};
+use sha2::{Sha256, Digest};
+
 
 pub trait CanonicalSerialize {
     fn serialize(&self, buf: &mut Vec<u8>);
+
+    fn hash_serialization(&self) -> Vec<u8>;
 }
 
 
@@ -24,6 +28,13 @@ impl CanonicalSerialize for MockCard{
         buf.extend_from_slice(&self.dob.to_le_bytes());
         buf.extend_from_slice(&self.country_code.to_le_bytes());
     }
+
+    fn hash_serialization(&self)-> Vec<u8>{
+        let mut buf = Vec::new();
+        self.serialize(&mut buf);
+        let hash = Sha256::digest(buf);
+        hash.to_vec()
+    }
 }
 
 pub fn sign_and_verify()-> bool{
@@ -40,7 +51,6 @@ pub fn sign_and_verify()-> bool{
 }
 
 
-pub fn sign_card(card:MockCard)-> Signature
 
 
 #[cfg(test)]
