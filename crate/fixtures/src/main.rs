@@ -37,20 +37,37 @@ impl CanonicalSerialize for MockCard{
     }
 }
 
-pub fn sign_and_verify()-> bool{
-    let signing_key = SigningKey::generate();
-    let verifying_key_bytes = signing_key.verifying_key().to_sec1_point(false);
+pub struct Authority {
+    signing_key: SigningKey,
+}
 
-    let message = b"zk-id";
-    let signature: Signature = signing_key.sign(message);
-    let verifying_key = VerifyingKey::from_sec1_bytes(verifying_key_bytes.as_ref()).unwrap();
-    match verifying_key.verify(message, &signature){
+impl Authority {
+    pub fn load() -> Self {
+        
+    }
+
+    pub fn verifying_key(&self) -> VerifyingKey {
+        *self.signing_key.verifying_key()
+    }
+
+    pub fn sign(&self, message: &[u8]) -> Signature {
+        self.signing_key.sign(message)
+    }
+}
+
+pub fn sign_and_verify(message: &[u8])-> bool{
+    let authority = Authority::new();
+    let signature = authority.sign(message);
+    match authority.verifying_key().verify(message, &signature){
         Ok(_)=>true,
         Err(_)=>false
     }
 }
 
-
+pub fn generate_signing_key(){
+    let key = SigningKey::generate();
+    println!("{:?}",key.to_bytes());
+}
 
 
 #[cfg(test)]
@@ -59,6 +76,14 @@ mod tests {
 
     #[test]
     fn it_works() {
-        assert!(sign_and_verify());
+        assert!(sign_and_verify(b"test"));
     }
+}
+
+
+fn main() {
+    println!("Hello, world!");
+    sign_and_verify(b"test");
+
+    
 }
