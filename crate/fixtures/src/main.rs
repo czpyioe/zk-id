@@ -26,6 +26,17 @@ pub struct MockCard{
 }
 
 
+impl MockCard{
+    fn mock_id() -> Self{
+        Self { 
+            document_id: 12345, 
+            name: String::from("Test"), 
+            dob: 	1072915200, 
+            country_code: 1
+        }
+    }
+}
+
 impl CanonicalSerialize for MockCard{
     fn serialize(&self, buf: &mut Vec<u8>){
         buf.extend_from_slice(&self.document_id.to_le_bytes()); // byte array in big-endian
@@ -50,7 +61,7 @@ impl Authority {
     pub fn load() -> Result<Self> {
         let mut file = File::open("../keys/authority_key.bin")?;
         let mut array = [0u8;32];
-        file.read_exact(&mut array);
+        file.read_exact(&mut array)?;
         let signing_key = SigningKey::from_slice(&array)?;
 
         Ok(Self{
@@ -67,14 +78,7 @@ impl Authority {
     }
 }
 
-// pub fn sign_and_verify(message: &[u8])-> bool{
-//     let authority = Authority::new();
-//     let signature = authority.sign(message);
-//     match authority.verifying_key().verify(message, &signature){
-//         Ok(_)=>true,
-//         Err(_)=>false
-//     }
-// }
+
 
 pub fn generate_signing_key()-> Result<()>{
     let key = SigningKey::generate();
@@ -95,13 +99,18 @@ pub fn generate_signing_key()-> Result<()>{
 
 
 fn main() -> Result<()>{
-    println!("Hello, world!");
-    // sign_and_verify(b"test");
+    let mock_id = MockCard::mock_id();
 
-    // generate_signing_key();
+    let mut hashed_id:Vec<u8> = mock_id.hash_serialization();
+    
+
+    println!("{:?}",hashed_id);
+
     let authority = Authority::load()?;
 
-    println!("{:?}",authority.signing_key.to_bytes());
+    let message_signed = authority.sign(&hashed_id);
+
+    println!("{:?}",message_signed.to_bytes());
 
     Ok(())
 }
