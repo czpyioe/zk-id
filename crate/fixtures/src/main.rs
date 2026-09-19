@@ -7,6 +7,7 @@ use sha2::{Sha256, Digest};
 
 use std::fs::File;
 use std::io::Write;
+use std::io::Read;
 
 use anyhow::Result;
 
@@ -41,23 +42,30 @@ impl CanonicalSerialize for MockCard{
     }
 }
 
-// pub struct Authority {
-//     signing_key: SigningKey,
-// }
+pub struct Authority {
+    pub signing_key: SigningKey,
+}
 
-// impl Authority {
-//     pub fn load() -> Self {
-        
-//     }
+impl Authority {
+    pub fn load() -> Result<Self> {
+        let mut file = File::open("../keys/authority_key.bin")?;
+        let mut array = [0u8;32];
+        file.read_exact(&mut array);
+        let signing_key = SigningKey::from_slice(&array)?;
 
-//     pub fn verifying_key(&self) -> VerifyingKey {
-//         *self.signing_key.verifying_key()
-//     }
+        Ok(Self{
+            signing_key: signing_key
+        })
+    }
 
-//     pub fn sign(&self, message: &[u8]) -> Signature {
-//         self.signing_key.sign(message)
-//     }
-// }
+    pub fn verifying_key(&self) -> VerifyingKey {
+        *self.signing_key.verifying_key()
+    }
+
+    pub fn sign(&self, message: &[u8]) -> Signature {
+        self.signing_key.sign(message)
+    }
+}
 
 // pub fn sign_and_verify(message: &[u8])-> bool{
 //     let authority = Authority::new();
@@ -86,9 +94,14 @@ pub fn generate_signing_key()-> Result<()>{
 
 
 
-fn main() {
+fn main() -> Result<()>{
     println!("Hello, world!");
     // sign_and_verify(b"test");
 
-    generate_signing_key();
+    // generate_signing_key();
+    let authority = Authority::load()?;
+
+    println!("{:?}",authority.signing_key.to_bytes());
+
+    Ok(())
 }
