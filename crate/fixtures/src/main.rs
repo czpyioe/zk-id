@@ -5,6 +5,10 @@ use p256::{
 use p256::ecdsa::{VerifyingKey, signature::Verifier};
 use sha2::{Sha256, Digest};
 
+use std::fs::File;
+use std::io::Write;
+
+use anyhow::Result;
 
 pub trait CanonicalSerialize {
     fn serialize(&self, buf: &mut Vec<u8>);
@@ -37,53 +41,54 @@ impl CanonicalSerialize for MockCard{
     }
 }
 
-pub struct Authority {
-    signing_key: SigningKey,
-}
+// pub struct Authority {
+//     signing_key: SigningKey,
+// }
 
-impl Authority {
-    pub fn load() -> Self {
+// impl Authority {
+//     pub fn load() -> Self {
         
-    }
+//     }
 
-    pub fn verifying_key(&self) -> VerifyingKey {
-        *self.signing_key.verifying_key()
-    }
+//     pub fn verifying_key(&self) -> VerifyingKey {
+//         *self.signing_key.verifying_key()
+//     }
 
-    pub fn sign(&self, message: &[u8]) -> Signature {
-        self.signing_key.sign(message)
-    }
-}
+//     pub fn sign(&self, message: &[u8]) -> Signature {
+//         self.signing_key.sign(message)
+//     }
+// }
 
-pub fn sign_and_verify(message: &[u8])-> bool{
-    let authority = Authority::new();
-    let signature = authority.sign(message);
-    match authority.verifying_key().verify(message, &signature){
-        Ok(_)=>true,
-        Err(_)=>false
-    }
-}
+// pub fn sign_and_verify(message: &[u8])-> bool{
+//     let authority = Authority::new();
+//     let signature = authority.sign(message);
+//     match authority.verifying_key().verify(message, &signature){
+//         Ok(_)=>true,
+//         Err(_)=>false
+//     }
+// }
 
-pub fn generate_signing_key(){
+pub fn generate_signing_key()-> Result<()>{
     let key = SigningKey::generate();
     println!("{:?}",key.to_bytes());
+
+    let mut buf = Vec::new();
+
+    buf.extend_from_slice(&key.to_bytes());
+
+    let mut file = File::create("../keys/authority_key.bin")?;
+
+    file.write_all(&buf)?;
+
+    Ok(())
 }
 
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        assert!(sign_and_verify(b"test"));
-    }
-}
 
 
 fn main() {
     println!("Hello, world!");
-    sign_and_verify(b"test");
+    // sign_and_verify(b"test");
 
-    
+    generate_signing_key();
 }
