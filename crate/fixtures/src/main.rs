@@ -18,10 +18,32 @@ pub trait CanonicalSerialize {
 }
 
 
+pub struct Date{
+    pub day: u32,
+    pub month: u32,
+    pub year: u32
+}
+
+impl Date{
+    fn new(day:u32,month:u32, year:u32)-> Self{
+        Self { 
+            day: day, 
+            month: month, 
+            year: year
+        }
+    }
+
+    fn serialize(&self,buf: &mut Vec<u8>){
+        buf.extend_from_slice(&self.day.to_le_bytes());
+        buf.extend_from_slice(&self.month.to_le_bytes());
+        buf.extend_from_slice(&self.year.to_le_bytes());
+    }
+}
+
 pub struct MockCard{
     pub document_id: u32,
     pub name: String,
-    pub dob: u32, // date of birth (timestamp),
+    pub dob: Date, // date of birth (date struct),
     pub country_code: u32, // id per country
 }
 
@@ -31,7 +53,7 @@ impl MockCard{
         Self { 
             document_id: 12345, 
             name: String::from("Test"), 
-            dob: 	1072915200, 
+            dob: Date::new(1, 1, 2010), 
             country_code: 1
         }
     }
@@ -41,7 +63,7 @@ impl CanonicalSerialize for MockCard{
     fn serialize(&self, buf: &mut Vec<u8>){
         buf.extend_from_slice(&self.document_id.to_le_bytes()); // byte array in big-endian
         buf.extend_from_slice(&self.name.as_bytes());
-        buf.extend_from_slice(&self.dob.to_le_bytes());
+        self.dob.serialize(buf);
         buf.extend_from_slice(&self.country_code.to_le_bytes());
     }
 
