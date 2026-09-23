@@ -17,6 +17,9 @@ pub trait CanonicalSerialize {
     fn hash_serialization(&self) -> Vec<u8>;
 }
 
+// Fixed width for the `name` field so the serialized message has a deterministic length 
+pub const NAME_LEN: usize = 32;
+
 
 pub struct Date{
     pub day: u32,
@@ -62,7 +65,13 @@ impl MockCard{
 impl CanonicalSerialize for MockCard{
     fn serialize(&self, buf: &mut Vec<u8>){
         buf.extend_from_slice(&self.document_id.to_le_bytes()); // byte array in big-endian
-        buf.extend_from_slice(&self.name.as_bytes());
+
+        let name_bytes = self.name.as_bytes();
+        assert!(name_bytes.len() <= NAME_LEN, "name exceeds NAME_LEN");
+        let mut padded_name = [0u8; NAME_LEN];
+        padded_name[..name_bytes.len()].copy_from_slice(name_bytes);
+        buf.extend_from_slice(&padded_name);
+
         self.dob.serialize(buf);
         buf.extend_from_slice(&self.country_code.to_le_bytes());
     }
