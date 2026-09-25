@@ -5,7 +5,44 @@ pub struct Date{
 }
 
 
-fn main(dob: Date, threshold_date: pub Date) {
+fn main(dob: Date, threshold_date: pub Date, message_hash: pub [u32;32], document_id: u32, name: [u32;32], country_id: u32) {
+    // message check
+    let mut message: [u32;52] = [0;52]; // document_id (4 bytes) + name (32 bytes) + dob (4+4+4 bytes) + country code (4bytes)
+    let document_id_bytes: [u8; 4] = document_id.to_le_bytes();
+    for i in 0..4{
+        message[i] = document_id_bytes[i];
+    }
+
+    for i in 0..32{
+        message[4+i] = name[i];
+    }
+
+    let birthday_bytes: [u8; 4] = dob.day.to_le_bytes();
+    for i in 0..4{
+        message[36+i] = birthday_bytes[i];
+    }
+
+    let birthmonth_bytes: [u8; 4] = dob.month.to_le_bytes();
+    for i in 0..4{
+        message[40+i] = birthmonth_bytes[i];
+    }
+
+    let birthyear_bytes: [u8; 4] = dob.year.to_le_bytes();
+    for i in 0..4{
+        message[44+i] = birthyear_bytes[i];
+    }
+
+    let country_id_bytes: [u8; 4] = country_id.to_le_bytes();
+    for i in 0..4{
+        message[48+i] = country_id_bytes[i];
+    }
+
+
+    let mut computed_message_hash = std::hash::sha256(message);
+
+    assert(message_hash==computed_message_hash);
+
+    // age check
     let mut flag = 1; // 1 if dob after threshold_date, 0 otherwise
     if (dob.year<threshold_date.year){
         flag = 0;
