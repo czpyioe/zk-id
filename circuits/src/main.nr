@@ -66,5 +66,19 @@ fn test_main() {
     let threshold_date = Date { day: 1, month: 1, year: 2008 };
 
 
+    let document_id: u32 = 12345;
+    // "Test" (84, 101, 115, 116) zero-padded to 32 bytes
+    let name: [u8; 32] = [
+        84, 101, 115, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ];
+    let country_id: u32 = 1;
+
+    // sha256 of document_id(LE u32) || name(32 bytes) || dob.day/month/year(LE u32) || country_id(LE u32)
+    let message_hash: [u8; 32] = [
+        151, 203, 108, 154, 224, 223, 206, 225, 245, 134, 108, 45, 52, 9, 29, 241,
+        70, 188, 7, 246, 181, 165, 139, 193, 4, 168, 152, 245, 237, 68, 80, 120,
+    ];
+
     main(dob, threshold_date, message_hash, document_id, name, country_id);
 }
