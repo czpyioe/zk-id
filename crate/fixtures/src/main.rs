@@ -5,7 +5,7 @@ use p256::{
 use p256::ecdsa::{VerifyingKey, signature::Verifier};
 use sha2::{Sha256, Digest};
 
-use std::fs::File;
+use std::{fs::File, println};
 use std::io::Write;
 use std::io::Read;
 
@@ -56,7 +56,7 @@ impl MockCard{
         Self { 
             document_id: 12345, 
             name: String::from("Test"), 
-            dob: Date::new(1, 1, 2010), 
+            dob: Date::new(1, 1, 2000), 
             country_code: 1
         }
     }
@@ -142,6 +142,9 @@ fn main() -> Result<()>{
     let message_signed = authority.sign(&hashed_id);
 
     println!("{:?}",message_signed.to_bytes());
+
+
+    println!("Public key: {:?}",authority.verifying_key().to_sec1_point(false));
 
     Ok(())
 }

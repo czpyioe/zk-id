@@ -7,7 +7,7 @@ pub struct Date{
 }
 
 
-fn main(dob: Date, threshold_date: pub Date, message_hash: pub [u8;32], document_id: u32, name: [u8;32], country_id: u32) {
+fn main(dob: Date, threshold_date: pub Date, message_hash: pub [u8;32], document_id: u32, name: [u8;32], country_id: u32, pub_key_x : [u8;32], pub_key_y : [u8;32], signature : [u8;64]) {
     // message check
     let mut message: [u8;52] = [0;52]; // document_id (4 bytes) + name (32 bytes) + dob (4+4+4 bytes) + country code (4bytes)
     let document_id_bytes: [u8; 4] = (document_id as Field).to_le_bytes();
@@ -58,6 +58,12 @@ fn main(dob: Date, threshold_date: pub Date, message_hash: pub [u8;32], document
         }
     }
     assert(flag == 0);
+
+
+    //signature check
+    let valid_signature = std::ecdsa_secp256k1::verify_signature(pub_key_x, pub_key_y, signature, message_hash);
+    assert(valid_signature);
+
 }
 
 #[test]
@@ -75,10 +81,15 @@ fn test_main() {
     let country_id: u32 = 1;
 
     // sha256 of document_id(LE u32) || name(32 bytes) || dob.day/month/year(LE u32) || country_id(LE u32)
-    let message_hash: [u8; 32] = [
-        151, 203, 108, 154, 224, 223, 206, 225, 245, 134, 108, 45, 52, 9, 29, 241,
-        70, 188, 7, 246, 181, 165, 139, 193, 4, 168, 152, 245, 237, 68, 80, 120,
-    ];
+    let message_hash: [u8; 32] = [151, 203, 108, 154, 224, 223, 206, 225, 245, 134, 108, 45, 52, 9, 29, 241, 70, 188, 7, 246, 181, 165, 139, 193, 4, 168, 152, 245, 237, 68, 80, 120];
 
-    main(dob, threshold_date, message_hash, document_id, name, country_id);
+    let pub_key_x: [u8;32] = [188, 25, 185, 141, 190, 64, 44, 97, 122, 173, 54, 202, 64, 88, 68, 53, 110, 161, 220, 112, 170, 126, 108, 166, 136, 51, 201, 53, 127, 215, 22, 79];
+    let pub_key_y: [u8;32] = [52, 138, 138, 184, 77, 138, 128, 175, 237, 192, 134, 101, 184, 194, 222, 44, 247, 43, 142, 94, 51, 156, 118, 181, 138, 76, 194, 226, 137, 81, 202, 194];
+
+    let signature: [u8; 64] = [185, 27, 87, 28, 250, 174, 0, 65, 95, 73, 255, 77, 222,
+     61, 85, 59, 193, 56, 180, 122, 153, 39, 64, 182, 162, 196, 211, 190, 110, 82, 117,
+      49, 101, 191, 185, 36, 227, 235, 220, 115, 9, 11, 135, 193, 70, 41, 75, 18, 100,
+       188, 110, 20, 214, 231, 78, 142, 202, 202, 156, 252, 148, 165, 196, 107];
+
+    main(dob, threshold_date, message_hash, document_id, name, country_id,pub_key_x,pub_key_y,signature);
 }
