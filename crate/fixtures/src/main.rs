@@ -1,11 +1,11 @@
 use p256::{
-    ecdsa::{SigningKey, Signature, signature::Signer},
+    ecdsa::{SigningKey, Signature},
     elliptic_curve::Generate,
 };
-use p256::ecdsa::{VerifyingKey, signature::Verifier};
+use p256::ecdsa::{VerifyingKey, signature::hazmat::{PrehashSigner, PrehashVerifier}};
 use sha2::{Sha256, Digest};
 
-use std::fs::File;
+use std::{fs::File, println};
 use std::io::Write;
 use std::io::Read;
 
@@ -56,7 +56,7 @@ impl MockCard{
         Self { 
             document_id: 12345, 
             name: String::from("Test"), 
-            dob: Date::new(1, 1, 2010), 
+            dob: Date::new(1, 1, 2000), 
             country_code: 1
         }
     }
@@ -104,8 +104,9 @@ impl Authority {
         *self.signing_key.verifying_key()
     }
 
-    pub fn sign(&self, message: &[u8]) -> Signature {
-        self.signing_key.sign(message)
+    pub fn sign_prehash(&self, message_hash: &[u8]) -> Result<Signature> {
+        let signature: Signature = self.signing_key.sign_prehash(message_hash)?;
+        Ok(signature.normalize_s())
     }
 }
 
@@ -132,16 +133,20 @@ pub fn generate_signing_key()-> Result<()>{
 fn main() -> Result<()>{
     let mock_id = MockCard::mock_id();
 
-    let mut hashed_id:Vec<u8> = mock_id.hash_serialization();
+    let hashed_id:Vec<u8> = mock_id.hash_serialization();
     
 
     println!("{:?}",hashed_id);
 
     let authority = Authority::load()?;
 
-    let message_signed = authority.sign(&hashed_id);
+    let message_signed = authority.sign_prehash(&hashed_id)?;
+    authority.verifying_key().verify_prehash(&hashed_id, &message_signed)?;
 
     println!("{:?}",message_signed.to_bytes());
+
+
+    println!("Public key: {:?}",authority.verifying_key().to_sec1_point(false));
 
     Ok(())
 }
