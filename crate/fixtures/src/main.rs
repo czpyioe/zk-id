@@ -47,7 +47,7 @@ pub struct MockCard{
     pub document_id: u32,
     pub name: String,
     pub dob: Date, // date of birth (date struct),
-    pub country_code: u32, // id per country
+    pub country_code: u32, // ISO 3166-1 numeric code (e.g. 250 = France)
 }
 
 
@@ -57,7 +57,7 @@ impl MockCard{
             document_id: 12345, 
             name: String::from("Test"), 
             dob: Date::new(1, 1, 2000), 
-            country_code: 1
+            country_code: 250
         }
     }
 }
