@@ -7,7 +7,7 @@ pub struct Date{
 }
 
 
-fn main(dob: Date, threshold_date: pub Date, message_hash: pub [u8;32], document_id: u32, name: [u8;32], country_id: u32, pub_key_x : [u8;32], pub_key_y : [u8;32], signature : [u8;64]) {
+fn main(dob: Date, threshold_date: pub Date, message_hash: pub [u8;32], document_id: u32, name: [u8;32], country_id: u32, pub_key_x : pub [u8;32], pub_key_y : pub [u8;32], signature : [u8;64]) {
     // message check
     let mut message: [u8;52] = [0;52]; // document_id (4 bytes) + name (32 bytes) + dob (4+4+4 bytes) + country code (4bytes)
     let document_id_bytes: [u8; 4] = (document_id as Field).to_le_bytes();
