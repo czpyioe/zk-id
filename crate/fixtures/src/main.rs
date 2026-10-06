@@ -136,14 +136,14 @@ fn main() -> Result<()>{
     let hashed_id:Vec<u8> = mock_id.hash_serialization();
     
 
-    println!("{:?}",hashed_id);
+    println!("Hashed id: {:?}",hashed_id);
 
     let authority = Authority::load()?;
 
     let message_signed = authority.sign_prehash(&hashed_id)?;
     authority.verifying_key().verify_prehash(&hashed_id, &message_signed)?;
 
-    println!("{:?}",message_signed.to_bytes());
+    println!("Message signed: {:?}",message_signed.to_bytes());
 
 
     println!("Public key: {:?}",authority.verifying_key().to_sec1_point(false));
