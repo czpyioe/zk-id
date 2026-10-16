@@ -46,6 +46,11 @@ fn main(dob: Date, threshold_date: pub Date, message_hash: [u8;32], document_id:
 
     assert(message_hash==computed_message_hash);
 
+
+    //signature check
+    let valid_signature = std::ecdsa_secp256r1::verify_signature(pub_key_x, pub_key_y, signature, message_hash);
+    assert(valid_signature);
+
    (dob.year, dob.month, dob.day)
 
 }
