@@ -1,2 +1,2 @@
 [workspace]
-members = ["age_country_check"]
+members = ["age_country_check","reveal_age","reveal_country"]
