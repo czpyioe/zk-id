@@ -1,58 +1,9 @@
-use sha256::digest;
-
-pub struct Date{
-    pub day: u32,
-    pub month: u32,
-    pub year: u32
-}
-
-
-
+use card_lib::{Date, assert_signed_card};
 
 fn main(dob: Date, message_hash: [u8;32], document_id: u32, name: [u8;32], country_id: u32, pub_key_x : pub [u8;32], pub_key_y : pub [u8;32], signature : [u8;64]) -> pub (u32,u32,u32){
-    // message check
-    let mut message: [u8;52] = [0;52]; // document_id (4 bytes) + name (32 bytes) + dob (4+4+4 bytes) + country code (4bytes)
-    let document_id_bytes: [u8; 4] = (document_id as Field).to_le_bytes();
-    for i in 0..4{
-        message[i] = document_id_bytes[i];
-    }
+    assert_signed_card(document_id, name, dob, country_id, message_hash, pub_key_x, pub_key_y, signature);
 
-    for i in 0..32{
-        message[4+i] = name[i];
-    }
-
-    let birthday_bytes: [u8; 4] = (dob.day as Field).to_le_bytes();
-    for i in 0..4{
-        message[36+i] = birthday_bytes[i];
-    }
-
-    let birthmonth_bytes: [u8; 4] = (dob.month as Field).to_le_bytes();
-    for i in 0..4{
-        message[40+i] = birthmonth_bytes[i];
-    }
-
-    let birthyear_bytes: [u8; 4] = (dob.year as Field).to_le_bytes();
-    for i in 0..4{
-        message[44+i] = birthyear_bytes[i];
-    }
-
-    let country_id_bytes: [u8; 4] = (country_id as Field).to_le_bytes();
-    for i in 0..4{
-        message[48+i] = country_id_bytes[i];
-    }
-
-
-    let computed_message_hash: [u8; 32] = digest(message);
-
-    assert(message_hash==computed_message_hash);
-
-
-    //signature check
-    let valid_signature = std::ecdsa_secp256r1::verify_signature(pub_key_x, pub_key_y, signature, message_hash);
-    assert(valid_signature);
-
-   (dob.year, dob.month, dob.day)
-
+    (dob.year, dob.month, dob.day)
 }
 
 #[test]
