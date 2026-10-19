@@ -1,10 +1,4 @@
-use sha256::digest;
-
-pub struct Date{
-    pub day: u32,
-    pub month: u32,
-    pub year: u32
-}
+use card_lib::{Date, assert_signed_card};
 
 global EU_LEN: u32 = 27;
 
@@ -22,43 +16,9 @@ fn assert_country_in_set(country_id: u32, allowed_countries: [u32; EU_LEN]) {
     assert(found);
 }
 
-
 fn main(dob: Date, threshold_date: pub Date, message_hash: [u8;32], document_id: u32, name: [u8;32], country_id: u32, pub_key_x : pub [u8;32], pub_key_y : pub [u8;32], signature : [u8;64], eu_countries: pub [u32; EU_LEN]) {
-    // message check
-    let mut message: [u8;52] = [0;52]; // document_id (4 bytes) + name (32 bytes) + dob (4+4+4 bytes) + country code (4bytes)
-    let document_id_bytes: [u8; 4] = (document_id as Field).to_le_bytes();
-    for i in 0..4{
-        message[i] = document_id_bytes[i];
-    }
-
-    for i in 0..32{
-        message[4+i] = name[i];
-    }
-
-    let birthday_bytes: [u8; 4] = (dob.day as Field).to_le_bytes();
-    for i in 0..4{
-        message[36+i] = birthday_bytes[i];
-    }
-
-    let birthmonth_bytes: [u8; 4] = (dob.month as Field).to_le_bytes();
-    for i in 0..4{
-        message[40+i] = birthmonth_bytes[i];
-    }
-
-    let birthyear_bytes: [u8; 4] = (dob.year as Field).to_le_bytes();
-    for i in 0..4{
-        message[44+i] = birthyear_bytes[i];
-    }
-
-    let country_id_bytes: [u8; 4] = (country_id as Field).to_le_bytes();
-    for i in 0..4{
-        message[48+i] = country_id_bytes[i];
-    }
-
-
-    let computed_message_hash: [u8; 32] = digest(message);
-
-    assert(message_hash==computed_message_hash);
+    // message + signature check
+    assert_signed_card(document_id, name, dob, country_id, message_hash, pub_key_x, pub_key_y, signature);
 
     // age check
     let mut flag = 1; // 1 if dob after threshold_date, 0 otherwise
@@ -75,14 +35,8 @@ fn main(dob: Date, threshold_date: pub Date, message_hash: [u8;32], document_id:
     }
     assert(flag == 0);
 
-
-    //signature check
-    let valid_signature = std::ecdsa_secp256r1::verify_signature(pub_key_x, pub_key_y, signature, message_hash);
-    assert(valid_signature);
-
     // nationality check
     assert_country_in_set(country_id, eu_countries);
-
 }
 
 #[test]
