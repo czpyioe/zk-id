@@ -48,6 +48,7 @@ pub struct MockCard{
     pub name: String,
     pub dob: Date, // date of birth (date struct),
     pub country_code: u32, // ISO 3166-1 numeric code (e.g. 250 = France)
+    pub card_secret: [u8;32],
 }
 
 
@@ -57,7 +58,8 @@ impl MockCard{
             document_id: 12345, 
             name: String::from("Test"), 
             dob: Date::new(1, 1, 2000), 
-            country_code: 250
+            country_code: 250,
+            card_secret: [1;32]
         }
     }
 }
@@ -74,6 +76,8 @@ impl CanonicalSerialize for MockCard{
 
         self.dob.serialize(buf);
         buf.extend_from_slice(&self.country_code.to_le_bytes());
+
+        buf.extend_from_slice(&self.card_secret);
     }
 
     fn hash_serialization(&self)-> Vec<u8>{
