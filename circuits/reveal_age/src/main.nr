@@ -1,7 +1,9 @@
-use card_lib::{Date, assert_signed_card};
+use card_lib::{Date, assert_signed_card, assert_nullfier_hash};
 
-fn main(dob: Date, message_hash: [u8;32], document_id: u32, name: [u8;32], country_id: u32, pub_key_x : pub [u8;32], pub_key_y : pub [u8;32], signature : [u8;64]) -> pub (u32,u32,u32){
-    assert_signed_card(document_id, name, dob, country_id, message_hash, pub_key_x, pub_key_y, signature);
+fn main(dob: Date, message_hash: [u8;32], document_id: u32, name: [u8;32], country_id: u32, pub_key_x : pub [u8;32], pub_key_y : pub [u8;32], signature : [u8;64], card_secret: [u8;32], service_id: pub u32, nullifier_hash: pub [u8;32]) -> pub (u32,u32,u32){
+    assert_signed_card(document_id, name, dob, country_id,card_secret, message_hash, pub_key_x, pub_key_y, signature);
+
+    assert_nullfier_hash(nullifier_hash,card_secret,service_id);
 
     (dob.year, dob.month, dob.day)
 }

@@ -62,3 +62,10 @@ pub fn compute_nullifier_hash(card_secret: [u8; 32], service_id: Field) -> Field
     let hash_result = hasher.finish();
     hash_result
 }
+
+
+pub fn assert_nullfier_hash(nullifier_hash: [u8;32], card_secret: [u8; 32], service_id: u32){
+    let computed: Field = compute_nullifier_hash(card_secret, (service_id as Field));
+    let computed_bytes: [u8; 32] = computed.to_be_bytes();
+    assert(computed_bytes == nullifier_hash);
+}
