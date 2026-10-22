@@ -11,6 +11,11 @@ use std::io::Read;
 
 use anyhow::Result;
 
+use ark_bn254::Fr;
+use ark_ff::PrimeField;
+use pso_poseidon::{Poseidon2, PoseidonError, PoseidonHasher};
+
+
 pub trait CanonicalSerialize {
     fn serialize(&self, buf: &mut Vec<u8>);
 
@@ -131,6 +136,14 @@ pub fn generate_signing_key()-> Result<()>{
     Ok(())
 }
 
+pub fn compute_nullifier(card_secret: [u8; 32], service_id: u32) -> Result<Fr, PoseidonError> {
+    let mut poseidon2 = Poseidon2::<Fr>::new();
+    poseidon2.hash(&[
+        Fr::from_be_bytes_mod_order(&card_secret),
+        Fr::from(service_id),
+    ])
+}
+
 
 
 
@@ -151,6 +164,9 @@ fn main() -> Result<()>{
 
 
     println!("Public key: {:?}",authority.verifying_key().to_sec1_point(false));
+
+    let nullifier = compute_nullifier(mock_id.card_secret,1)?;
+    println!("Nullifier: {:?}",nullifier);
 
     Ok(())
 }
