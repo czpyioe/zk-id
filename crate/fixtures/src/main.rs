@@ -175,5 +175,7 @@ fn main() -> Result<()>{
     let nullifier = compute_nullifier(mock_id.card_secret,1)?;
     println!("Nullifier: {:?}",nullifier);
 
+    println!("Card secret: {:?}",mock_id.card_secret);
+
     Ok(())
 }
