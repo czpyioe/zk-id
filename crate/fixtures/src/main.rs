@@ -12,7 +12,7 @@ use std::io::Read;
 use anyhow::Result;
 
 use ark_bn254::Fr;
-use ark_ff::PrimeField;
+use ark_ff::{BigInteger, PrimeField};
 use pso_poseidon::{Poseidon2, PoseidonError, PoseidonHasher};
 
 
@@ -136,15 +136,22 @@ pub fn generate_signing_key()-> Result<()>{
     Ok(())
 }
 
-pub fn compute_nullifier(card_secret: [u8; 32], service_id: u32) -> Result<Fr, PoseidonError> {
+
+pub fn compute_nullifier(card_secret: [u8; 32], service_id: u32) -> Result<[u8; 32], PoseidonError> {
     let mut poseidon2 = Poseidon2::<Fr>::new();
-    poseidon2.hash(&[
+    let fr: Fr = poseidon2.hash(&[
         Fr::from_be_bytes_mod_order(&card_secret),
         Fr::from(service_id),
-    ])
+    ])?;
+
+    let bytes: [u8; 32] = fr
+        .into_bigint()
+        .to_bytes_be()
+        .try_into()
+        .expect("Fr serializes to 32 bytes");
+
+    Ok(bytes)
 }
-
-
 
 
 fn main() -> Result<()>{
