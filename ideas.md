@@ -1,0 +1,7 @@
+- nullifier per service
+- proof expiration
+- on chain verification (generate verifier contract)
+- minimalist frontend (demo of proof creation/verification for several services)
+- improve key handling
+- dockerize
+- add ci/cd

@@ -1,5 +1,5 @@
 [package]
-name = "circuits"
+name = "age_country_check"
 type = "bin"
 authors = [""]
 

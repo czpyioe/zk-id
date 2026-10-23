@@ -11,6 +11,11 @@ use std::io::Read;
 
 use anyhow::Result;
 
+use ark_bn254::Fr;
+use ark_ff::{BigInteger, PrimeField};
+use pso_poseidon::{Poseidon2, PoseidonError, PoseidonHasher};
+
+
 pub trait CanonicalSerialize {
     fn serialize(&self, buf: &mut Vec<u8>);
 
@@ -48,6 +53,7 @@ pub struct MockCard{
     pub name: String,
     pub dob: Date, // date of birth (date struct),
     pub country_code: u32, // ISO 3166-1 numeric code (e.g. 250 = France)
+    pub card_secret: [u8;32],
 }
 
 
@@ -57,7 +63,8 @@ impl MockCard{
             document_id: 12345, 
             name: String::from("Test"), 
             dob: Date::new(1, 1, 2000), 
-            country_code: 250
+            country_code: 250,
+            card_secret: [1;32]
         }
     }
 }
@@ -74,6 +81,8 @@ impl CanonicalSerialize for MockCard{
 
         self.dob.serialize(buf);
         buf.extend_from_slice(&self.country_code.to_le_bytes());
+
+        buf.extend_from_slice(&self.card_secret);
     }
 
     fn hash_serialization(&self)-> Vec<u8>{
@@ -128,6 +137,21 @@ pub fn generate_signing_key()-> Result<()>{
 }
 
 
+pub fn compute_nullifier(card_secret: [u8; 32], service_id: u32) -> Result<[u8; 32], PoseidonError> {
+    let mut poseidon2 = Poseidon2::<Fr>::new();
+    let fr: Fr = poseidon2.hash(&[
+        Fr::from_be_bytes_mod_order(&card_secret),
+        Fr::from(service_id),
+    ])?;
+
+    let bytes: [u8; 32] = fr
+        .into_bigint()
+        .to_bytes_be()
+        .try_into()
+        .expect("Fr serializes to 32 bytes");
+
+    Ok(bytes)
+}
 
 
 fn main() -> Result<()>{
@@ -147,6 +171,11 @@ fn main() -> Result<()>{
 
 
     println!("Public key: {:?}",authority.verifying_key().to_sec1_point(false));
+
+    let nullifier = compute_nullifier(mock_id.card_secret,1)?;
+    println!("Nullifier: {:?}",nullifier);
+
+    println!("Card secret: {:?}",mock_id.card_secret);
 
     Ok(())
 }
