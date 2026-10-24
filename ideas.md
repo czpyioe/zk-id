@@ -1,6 +1,7 @@
 - nullifier per service - done
 - proof expiration
-- on chain verification (generate verifier contract)
+- on chain verification (generate verifier contract) (to test)
+- real verifier will be on a serer
 - minimalist frontend (demo of proof creation/verification for several services)
 - improve key handling
 - dockerize
