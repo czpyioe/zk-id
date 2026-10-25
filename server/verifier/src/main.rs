@@ -1,11 +1,12 @@
 use axum::{Router, routing::get,Json};
 use serde::Serialize;
 use rand::prelude::*;
+use std::time::{Duration, SystemTime,UNIX_EPOCH};
 
 
 #[derive(Debug, Clone, Serialize)]
 struct NonceResponse {
-    expiration_timestamp: u32,
+    expiration_timestamp: u64,
     nonce: u32,
 }
  
@@ -22,7 +23,11 @@ async fn main() {
 
 
 async fn get_nonce() -> Json<NonceResponse> {
-    let expiration_timestamp = 1;
+    let expiration = SystemTime::now() + Duration::from_secs(5 * 60);
+    let expiration_timestamp: u64 = expiration
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
     let nonce: u32 = rand::random();
     let reponse = NonceResponse{
         expiration_timestamp: expiration_timestamp,
