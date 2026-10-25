@@ -25,5 +25,5 @@ jobs:
         with:
           workspaces: crate
       - name: Run Rust tests
-        working-directory: crate
+        working-directory: helper
         run: cargo test --workspace
