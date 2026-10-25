@@ -39,7 +39,7 @@ async fn main() -> Result<()>{
         e
     })?;
     info!("Load the database");
-    
+
     match run_migrations(&db_pool).await{
         Ok(_) => info!("Migration successful"),
         Err(e) => error!("Migration failed: {}", e),
@@ -59,6 +59,7 @@ async fn main() -> Result<()>{
 
 
 async fn get_nonce() -> Json<NonceResponse> {
+    info!("Called get_nonce function");
     let expiration = SystemTime::now() + Duration::from_secs(5 * 60);
     let expiration_timestamp: u64 = expiration
         .duration_since(UNIX_EPOCH)
