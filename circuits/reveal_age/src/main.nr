@@ -1,6 +1,6 @@
 use card_lib::{Date, assert_signed_card, assert_nullfier_hash};
 
-fn main(dob: Date, message_hash: [u8;32], document_id: u32, name: [u8;32], country_id: u32, pub_key_x : pub [u8;32], pub_key_y : pub [u8;32], signature : [u8;64], card_secret: [u8;32], service_id: pub u32, nullifier: pub [u8;32]) -> pub (u32,u32,u32){
+fn main(dob: Date, message_hash: [u8;32], document_id: u32, name: [u8;32], country_id: u32, pub_key_x : pub [u8;32], pub_key_y : pub [u8;32], signature : [u8;64], card_secret: [u8;32], service_id: pub u32, nullifier: pub [u8;32], expiration_nonce: pub u32) -> pub (u32,u32,u32){
     assert_signed_card(document_id, name, dob, country_id,card_secret, message_hash, pub_key_x, pub_key_y, signature);
 
     assert_nullfier_hash(nullifier,card_secret,service_id);
@@ -37,7 +37,7 @@ fn test_main() {
     let signature: [u8; 64] = [217, 95, 28, 98, 240, 35, 165, 1, 222, 223, 138, 170, 96, 59, 120, 129, 173, 119, 93, 16, 124, 47, 254, 193, 93, 247, 243, 21, 242, 198, 128, 49, 93, 22, 183, 184, 110, 14, 102, 246, 14, 115, 69, 144, 42, 98, 144, 125, 239, 166, 8, 59, 24, 130, 134, 49, 86, 66, 111, 70, 83, 12, 65, 23];
 
 
-    let revealed_date: (u32,u32,u32) = main(dob, message_hash, document_id, name, country_id,pub_key_x,pub_key_y,signature,card_secret,service_id,nullfier);
+    let revealed_date: (u32,u32,u32) = main(dob, message_hash, document_id, name, country_id,pub_key_x,pub_key_y,signature,card_secret,service_id,nullfier,123);
 
     assert(revealed_date==(2000,1,1));
 }
@@ -71,7 +71,7 @@ fn test_ne_revealed_date() {
     let signature: [u8; 64] = [217, 95, 28, 98, 240, 35, 165, 1, 222, 223, 138, 170, 96, 59, 120, 129, 173, 119, 93, 16, 124, 47, 254, 193, 93, 247, 243, 21, 242, 198, 128, 49, 93, 22, 183, 184, 110, 14, 102, 246, 14, 115, 69, 144, 42, 98, 144, 125, 239, 166, 8, 59, 24, 130, 134, 49, 86, 66, 111, 70, 83, 12, 65, 23];
 
 
-    let revealed_date: (u32,u32,u32) = main(dob, message_hash, document_id, name, country_id,pub_key_x,pub_key_y,signature,card_secret,service_id,nullfier);
+    let revealed_date: (u32,u32,u32) = main(dob, message_hash, document_id, name, country_id,pub_key_x,pub_key_y,signature,card_secret,service_id,nullfier,123);
 
     assert(revealed_date!=(2011,11,11));
 }
