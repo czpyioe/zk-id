@@ -120,6 +120,7 @@ Proof verified successfully
 ## References
 
 - [Noir Docs](https://noir-lang.org/docs/)
+- [Noir contract generation](https://barretenberg.aztec.network/docs/how_to_guides/how-to-solidity-verifier/)
 - [ZKPassport circuits](https://deepwiki.com/zkpassport/circuits/1-overview)
 - [ecdsa crate](https://grokipedia.com/page/ecdsa_Rust_crate)
 - [p256 ECDSA (Rust)](https://docs.rs/p256/latest/p256/ecdsa/index.html)
