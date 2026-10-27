@@ -1,4 +1,4 @@
-use axum::{Router, routing::get,Json};
+use axum::{Router, routing::get, Json, extract::State, http::StatusCode};
 use serde::Serialize;
 use rand::prelude::*;
 use std::time::{Duration, SystemTime,UNIX_EPOCH};
@@ -10,7 +10,7 @@ use dotenv::dotenv;
 
 
 #[derive(Debug, Clone, Serialize)]
-struct NonceResponse {
+pub struct NonceResponse {
     expiration_timestamp: u64,
     nonce: u32,
 }
@@ -48,7 +48,8 @@ async fn main() -> Result<()>{
 
     let app = Router::new()
         .route("/", get(|| async { "Verifier Service!" }))
-        .route("/get-nonce", get(get_nonce));
+        .route("/get-nonce", get(get_nonce))
+        .with_state(db_pool);
  
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     info!("Listening on http://localhost:3000");
@@ -58,19 +59,34 @@ async fn main() -> Result<()>{
 }
 
 
-async fn get_nonce() -> Json<NonceResponse> {
+async fn get_nonce(State(pool): State<PgPool>) -> Result<Json<NonceResponse>, StatusCode> {
     info!("Called get_nonce function");
+
+    match find_current_nonce(&pool).await {
+        Ok(Some(response)) => return Ok(Json(response)),
+        Ok(None) => {}
+        Err(e) => {
+            error!("Fail reading nonce from db: {}", e);
+            return Err(StatusCode::INTERNAL_SERVER_ERROR);
+        }
+    }
+
     let expiration = SystemTime::now() + Duration::from_secs(5 * 60);
     let expiration_timestamp: u64 = expiration
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs();
     let nonce: u32 = rand::random();
-    let reponse = NonceResponse{
-        expiration_timestamp: expiration_timestamp,
-        nonce: nonce
-    };
-    Json(reponse)
+
+    insert_nonce(&pool, nonce, expiration_timestamp).await.map_err(|e| {
+        error!("Fail inserting nonce in db: {}", e);
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    Ok(Json(NonceResponse {
+        expiration_timestamp,
+        nonce,
+    }))
 }
 
 
@@ -80,5 +96,34 @@ pub async fn connect(db_url:&str)->Result<PgPool>{
 
 pub async fn run_migrations(pool: &sqlx::PgPool) -> Result<()> {
     sqlx::migrate!("../migrations").run(pool).await?;
+    Ok(())
+}
+
+pub async fn find_current_nonce(pool: &PgPool) -> Result<Option<NonceResponse>> {
+    let row: Option<(i64, i64)> = sqlx::query_as(
+        "SELECT nonce::BIGINT, EXTRACT(EPOCH FROM timestamp)::BIGINT
+         FROM nonces
+         WHERE created_at >= date_trunc('minute', NOW()::timestamp)
+         ORDER BY created_at DESC
+         LIMIT 1",
+    )
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(row.map(|(nonce, expiration_timestamp)| NonceResponse {
+        expiration_timestamp: expiration_timestamp as u64,
+        nonce: nonce as u32,
+    }))
+}
+
+pub async fn insert_nonce(pool: &PgPool, nonce: u32, expiration_timestamp: u64) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO nonces (nonce, timestamp)
+         VALUES ($1::NUMERIC, to_timestamp($2) AT TIME ZONE 'UTC')",
+    )
+    .bind(nonce as i64)
+    .bind(expiration_timestamp as i64)
+    .execute(pool)
+    .await?;
     Ok(())
 }
