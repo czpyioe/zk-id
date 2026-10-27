@@ -1,8 +1,9 @@
 - nullifier per service - done
-- proof expiration
-- on chain verification (generate verifier contract) (to test)
-- real verifier will be on a serer
-- minimalist frontend (demo of proof creation/verification for several services)
-- improve key handling
-- dockerize
+- proof expiration - done
 - add ci/cd - done
+- dockerize - in progress
+- on chain verification (generate verifier contract) (to test)
+- real verifier will be on a server
+- improve key handling
+- use Barretenberg on the browser
+- minimalist frontend (demo of proof creation/verification for several services)
