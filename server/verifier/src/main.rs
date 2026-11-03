@@ -14,6 +14,18 @@ pub struct NonceResponse {
     expiration_timestamp: u64,
     nonce: u32,
 }
+
+
+#[derive(Debug, Clone, Serialize)]
+pub struct VerifyProofResponse {
+    is_expired: bool,
+    is_valid: bool,
+}
+
+enum Method{
+    OnChain,
+    OffChain,
+}
  
 #[tokio::main]
 async fn main() -> Result<()>{
@@ -126,4 +138,12 @@ pub async fn insert_nonce(pool: &PgPool, nonce: u32, expiration_timestamp: u64) 
     .execute(pool)
     .await?;
     Ok(())
+}
+
+
+pub async fn verify_proof(pool: &PgPool, method: Method, proof: Vec<u8>)->Result<Json<VerifyProofResponse>, StatusCode>{
+    Ok(Json(VerifyProofResponse{
+        is_expired:true,
+        is_valid:true,
+    }))
 }
