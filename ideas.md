@@ -2,7 +2,8 @@
 - proof expiration - done
 - add ci/cd - done
 - dockerize - in progress
-- on chain verification (generate verifier contract) (to test)
+- on chain verification (generate verifier contract) - done
+- setup onchain verification pipeline and off verification pipeline. setup both options. (browser proof generation-> server check (validity) -> proof verification : on-chain/off-chain)
 - real verifier will be on a server
 - improve key handling
 - use Barretenberg on the browser
