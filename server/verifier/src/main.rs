@@ -1,13 +1,12 @@
-use axum::{Router, routing::get, Json, extract::State, http::StatusCode};
-use serde::Serialize;
+use anyhow::Result;
+use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
+use dotenv::dotenv;
 use rand::prelude::*;
-use std::time::{Duration, SystemTime,UNIX_EPOCH};
+use serde::Serialize;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::env;
-use tracing::{info, warn, error};
-use anyhow::Result;
-use dotenv::dotenv;
-
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tracing::{error, info, warn};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct NonceResponse {
@@ -15,20 +14,28 @@ pub struct NonceResponse {
     nonce: u32,
 }
 
-
 #[derive(Debug, Clone, Serialize)]
 pub struct VerifyProofResponse {
     is_expired: bool,
     is_valid: bool,
 }
 
-enum Method{
+pub struct PublicInputs {
+    pub_key_x:  [u8; 32],
+    pub_key_y:  [u8; 32],
+    signature: [u8; 64],
+    service_id:  u32,
+    nullifier:  [u8; 32],
+    expiration_nonce: u32,
+}
+
+enum Method {
     OnChain,
     OffChain,
 }
- 
+
 #[tokio::main]
-async fn main() -> Result<()>{
+async fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -52,24 +59,22 @@ async fn main() -> Result<()>{
     })?;
     info!("Load the database");
 
-    match run_migrations(&db_pool).await{
+    match run_migrations(&db_pool).await {
         Ok(_) => info!("Migration successful"),
         Err(e) => error!("Migration failed: {}", e),
     }
-
 
     let app = Router::new()
         .route("/", get(|| async { "Verifier Service!" }))
         .route("/get-nonce", get(get_nonce))
         .with_state(db_pool);
- 
+
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     info!("Listening on http://localhost:3000");
     axum::serve(listener, app).await.unwrap();
 
     Ok(())
 }
-
 
 async fn get_nonce(State(pool): State<PgPool>) -> Result<Json<NonceResponse>, StatusCode> {
     info!("Called get_nonce function");
@@ -84,16 +89,15 @@ async fn get_nonce(State(pool): State<PgPool>) -> Result<Json<NonceResponse>, St
     }
 
     let expiration = SystemTime::now() + Duration::from_secs(5 * 60);
-    let expiration_timestamp: u64 = expiration
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
+    let expiration_timestamp: u64 = expiration.duration_since(UNIX_EPOCH).unwrap().as_secs();
     let nonce: u32 = rand::random();
 
-    insert_nonce(&pool, nonce, expiration_timestamp).await.map_err(|e| {
-        error!("Fail inserting nonce in db: {}", e);
-        StatusCode::INTERNAL_SERVER_ERROR
-    })?;
+    insert_nonce(&pool, nonce, expiration_timestamp)
+        .await
+        .map_err(|e| {
+            error!("Fail inserting nonce in db: {}", e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
 
     Ok(Json(NonceResponse {
         expiration_timestamp,
@@ -101,8 +105,7 @@ async fn get_nonce(State(pool): State<PgPool>) -> Result<Json<NonceResponse>, St
     }))
 }
 
-
-pub async fn connect(db_url:&str)->Result<PgPool>{
+pub async fn connect(db_url: &str) -> Result<PgPool> {
     Ok(PgPool::connect(db_url).await?)
 }
 
@@ -140,10 +143,14 @@ pub async fn insert_nonce(pool: &PgPool, nonce: u32, expiration_timestamp: u64) 
     Ok(())
 }
 
-
-pub async fn verify_proof(pool: &PgPool, method: Method, proof: Vec<u8>)->Result<Json<VerifyProofResponse>, StatusCode>{
-    Ok(Json(VerifyProofResponse{
-        is_expired:true,
-        is_valid:true,
+pub async fn verify_proof(
+    pool: &PgPool,
+    method: Method,
+    proof: Vec<u8>,
+    public_inputs: PublicInputs,
+) -> Result<Json<VerifyProofResponse>, StatusCode> {
+    Ok(Json(VerifyProofResponse {
+        is_expired: true,
+        is_valid: true,
     }))
 }
