@@ -143,6 +143,30 @@ pub async fn insert_nonce(pool: &PgPool, nonce: u32, expiration_timestamp: u64) 
     Ok(())
 }
 
+pub async fn is_nonce_expired(nonce: u32, pool:&PgPool)->Result<bool> {
+    let expiration: Option<i64> = sqlx::query_scalar(
+      "SELECT EXTRACT(EPOCH FROM timestamp)::BIGINT
+       FROM nonces
+       WHERE nonce = $1::BIGINT",
+    )
+    .bind(nonce as i64)
+    .fetch_optional(pool)
+    .await?;
+
+
+    match expiration{
+        Some(e)=> {
+            if e < (SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64){
+                Ok(true)
+            }
+            else {
+                Ok(false)
+            }
+        },
+        None=> Ok(true)
+    }
+}
+
 pub async fn verify_proof(
     pool: &PgPool,
     method: Method,
