@@ -21,11 +21,11 @@ pub struct VerifyProofResponse {
 }
 
 pub struct PublicInputs {
-    pub_key_x:  [u8; 32],
-    pub_key_y:  [u8; 32],
+    pub_key_x: [u8; 32],
+    pub_key_y: [u8; 32],
     signature: [u8; 64],
-    service_id:  u32,
-    pub nullifier:  [u8; 32],
+    service_id: u32,
+    pub nullifier: [u8; 32],
     pub expiration_nonce: u32,
 }
 
@@ -144,9 +144,9 @@ pub async fn insert_nonce(pool: &PgPool, nonce: u32, expiration_timestamp: u64) 
     Ok(())
 }
 
-pub async fn is_nonce_expired(nonce: u32, pool:&PgPool)->Result<bool> {
+pub async fn is_nonce_expired(nonce: u32, pool: &PgPool) -> Result<bool> {
     let expiration: Option<i64> = sqlx::query_scalar(
-      "SELECT EXTRACT(EPOCH FROM timestamp)::BIGINT
+        "SELECT EXTRACT(EPOCH FROM timestamp)::BIGINT
        FROM nonces
        WHERE nonce = $1::BIGINT",
     )
@@ -154,17 +154,15 @@ pub async fn is_nonce_expired(nonce: u32, pool:&PgPool)->Result<bool> {
     .fetch_optional(pool)
     .await?;
 
-
-    match expiration{
-        Some(e)=> {
-            if e < (SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64){
+    match expiration {
+        Some(e) => {
+            if e < (SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64) {
                 Ok(true)
-            }
-            else {
+            } else {
                 Ok(false)
             }
-        },
-        None=> Ok(true)
+        }
+        None => Ok(true),
     }
 }
 
@@ -177,51 +175,51 @@ pub async fn verify_proof(
     let mut is_expired = true;
     let mut is_valid = false;
 
-    match is_nonce_expired(public_inputs.expiration_nonce, pool).await{
-        Ok(v)=>{
+    match is_nonce_expired(public_inputs.expiration_nonce, pool).await {
+        Ok(v) => {
             if v {
                 is_expired = true;
-            }
-            else {
-                if method == Method::OnChain{
-                    is_valid=verify_proof_validity_on_chain(&proof,&public_inputs).await
+            } else {
+                if method == Method::OnChain {
+                    is_valid = verify_proof_validity_on_chain(&proof, &public_inputs)
+                        .await
                         .map_err(|e| {
-                        error!("Fail checking proof validity: {}", e);
-                        StatusCode::INTERNAL_SERVER_ERROR
-                    })?;
+                            error!("Fail checking proof validity: {}", e);
+                            StatusCode::INTERNAL_SERVER_ERROR
+                        })?;
                 }
-                if method == Method::OffChain{
-                    is_valid=verify_proof_validity_off_chain(&proof,&public_inputs).await
+                if method == Method::OffChain {
+                    is_valid = verify_proof_validity_off_chain(&proof, &public_inputs)
+                        .await
                         .map_err(|e| {
-                        error!("Fail checking proof validity: {}", e);
-                        StatusCode::INTERNAL_SERVER_ERROR
-                    })?;
+                            error!("Fail checking proof validity: {}", e);
+                            StatusCode::INTERNAL_SERVER_ERROR
+                        })?;
                 }
             }
-        },
-        Err(_)=>{
+        }
+        Err(_) => {
             is_expired = true;
             is_valid = false;
         }
-    } 
-
-
-
+    }
 
     Ok(Json(VerifyProofResponse {
         is_expired: is_expired,
-        is_valid: is_valid
+        is_valid: is_valid,
     }))
 }
 
-
-
-pub async fn verify_proof_validity_off_chain(proof:&Vec<u8>, public_inputs:&PublicInputs)->Result<bool>{
+pub async fn verify_proof_validity_off_chain(
+    proof: &Vec<u8>,
+    public_inputs: &PublicInputs,
+) -> Result<bool> {
     Ok(false)
 }
 
-
-
-pub async fn verify_proof_validity_on_chain(proof:&Vec<u8>, public_inputs:&PublicInputs)->Result<bool>{
+pub async fn verify_proof_validity_on_chain(
+    proof: &Vec<u8>,
+    public_inputs: &PublicInputs,
+) -> Result<bool> {
     Ok(false)
 }
