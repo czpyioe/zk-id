@@ -7,6 +7,9 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::env;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tracing::{error, info, warn};
+use alloy::{primitives::{Address, Bytes, FixedBytes}, providers::ProviderBuilder, sol};
+
+
 
 #[derive(Debug, Clone, Serialize)]
 pub struct NonceResponse {
@@ -34,6 +37,15 @@ enum Method {
     OnChain,
     OffChain,
 }
+
+
+sol! {
+    #[sol(rpc)]
+    interface IVerifier {
+        function verify(bytes calldata proof, bytes32[] calldata publicInputs) external view returns (bool);
+    }
+}
+
 
 #[tokio::main]
 async fn main() -> Result<()> {
