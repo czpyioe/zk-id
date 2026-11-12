@@ -25,8 +25,8 @@ pub struct PublicInputs {
     pub_key_y:  [u8; 32],
     signature: [u8; 64],
     service_id:  u32,
-    nullifier:  [u8; 32],
-    expiration_nonce: u32,
+    pub nullifier:  [u8; 32],
+    pub expiration_nonce: u32,
 }
 
 enum Method {
@@ -173,8 +173,29 @@ pub async fn verify_proof(
     proof: Vec<u8>,
     public_inputs: PublicInputs,
 ) -> Result<Json<VerifyProofResponse>, StatusCode> {
+    let mut is_expired = true;
+    let mut is_valid = false;
+
+    match is_nonce_expired(public_inputs.expiration_nonce, pool){
+        Ok(v)=>{
+            if v {
+                is_expired = true;
+            }
+            else {
+                
+            }
+        },
+        Err(_)=>{
+            is_expired = true,
+            is_valid = false,
+        }
+    } 
+
+
+
+
     Ok(Json(VerifyProofResponse {
-        is_expired: true,
-        is_valid: true,
+        is_expired: is_expired,
+        is_valid: is_valid
     }))
 }
