@@ -29,6 +29,7 @@ pub struct PublicInputs {
     pub expiration_nonce: u32,
 }
 
+#[derive(PartialEq)]
 enum Method {
     OnChain,
     OffChain,
@@ -176,18 +177,31 @@ pub async fn verify_proof(
     let mut is_expired = true;
     let mut is_valid = false;
 
-    match is_nonce_expired(public_inputs.expiration_nonce, pool){
+    match is_nonce_expired(public_inputs.expiration_nonce, pool).await{
         Ok(v)=>{
             if v {
                 is_expired = true;
             }
             else {
-                
+                if method == Method::OnChain{
+                    is_valid=verify_proof_validity_on_chain(&proof,&public_inputs).await
+                        .map_err(|e| {
+                        error!("Fail checking proof validity: {}", e);
+                        StatusCode::INTERNAL_SERVER_ERROR
+                    })?;
+                }
+                if method == Method::OffChain{
+                    is_valid=verify_proof_validity_off_chain(&proof,&public_inputs).await
+                        .map_err(|e| {
+                        error!("Fail checking proof validity: {}", e);
+                        StatusCode::INTERNAL_SERVER_ERROR
+                    })?;
+                }
             }
         },
         Err(_)=>{
-            is_expired = true,
-            is_valid = false,
+            is_expired = true;
+            is_valid = false;
         }
     } 
 
@@ -198,4 +212,16 @@ pub async fn verify_proof(
         is_expired: is_expired,
         is_valid: is_valid
     }))
+}
+
+
+
+pub async fn verify_proof_validity_off_chain(proof:&Vec<u8>, public_inputs:&PublicInputs)->Result<bool>{
+    Ok(false)
+}
+
+
+
+pub async fn verify_proof_validity_on_chain(proof:&Vec<u8>, public_inputs:&PublicInputs)->Result<bool>{
+    Ok(false)
 }
