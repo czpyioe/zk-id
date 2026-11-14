@@ -32,6 +32,20 @@ pub struct PublicInputs {
     pub expiration_nonce: u32,
 }
 
+impl PublicInputs{
+    fn to_field_elements(&self)->Vec<FixedBytes<32>>{
+        let byte = |b: u8| { let mut w = [0u8; 32]; w[31] = b; FixedBytes::from(w) };
+        let int  = |n: u32| { let mut w = [0u8; 32]; w[28..].copy_from_slice(&n.to_be_bytes()); FixedBytes::from(w) };
+        let mut v = vec![];
+        v.extend(self.pub_key_x.iter().map(|b| byte(*b)));
+        v.extend(self.pub_key_y.iter().map(|b| byte(*b)));
+        v.push(int(self.service_id));
+        v.extend(self.nullifier.iter().map(|b| byte(*b)));
+        v.push(int(self.expiration_nonce));
+        v
+    }
+}
+
 #[derive(PartialEq)]
 enum Method {
     OnChain,
@@ -222,6 +236,24 @@ pub async fn verify_proof(
     }))
 }
 
+
+
+pub async fn verify_proof_validity_on_chain(
+    proof: &Vec<u8>,
+    public_inputs: &PublicInputs,
+) -> Result<bool> {
+    let rpc = env::var("RPC_URL")?.parse()?;
+    let verifier_address: Address = env::var("VERIFIER_ADDRESS")?.parse()?;
+    let provider = ProviderBuilder::new().connect_http(rpc);
+    let verifier = IVerifier::new(verifier_address: provider);
+
+
+    match verifier.verify(Bytes::copy_from_slice(proof), public_inputs.to_field_elements()).call().await{
+        Ok(ok)=>Ok(ok),
+        Err(_)=>Ok(false) // a bad proof might aactually revert
+    };
+}
+
 pub async fn verify_proof_validity_off_chain(
     proof: &Vec<u8>,
     public_inputs: &PublicInputs,
@@ -229,9 +261,3 @@ pub async fn verify_proof_validity_off_chain(
     Ok(false)
 }
 
-pub async fn verify_proof_validity_on_chain(
-    proof: &Vec<u8>,
-    public_inputs: &PublicInputs,
-) -> Result<bool> {
-    Ok(false)
-}
