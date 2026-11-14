@@ -245,12 +245,12 @@ pub async fn verify_proof_validity_on_chain(
     let rpc = env::var("RPC_URL")?.parse()?;
     let verifier_address: Address = env::var("VERIFIER_ADDRESS")?.parse()?;
     let provider = ProviderBuilder::new().connect_http(rpc);
-    let verifier = IVerifier::new(verifier_address: provider);
+    let verifier = IVerifier::new(verifier_address, provider);
 
 
     match verifier.verify(Bytes::copy_from_slice(proof), public_inputs.to_field_elements()).call().await{
-        Ok(ok)=>Ok(ok),
-        Err(_)=>Ok(false) // a bad proof might aactually revert
+        Ok(ok)=>return Ok(ok),
+        Err(_)=>return Ok(false) // a bad proof might aactually revert
     };
 }
 
