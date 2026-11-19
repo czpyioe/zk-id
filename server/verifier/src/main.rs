@@ -8,7 +8,7 @@ use std::env;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tracing::{error, info, warn};
 use alloy::{primitives::{Address, Bytes, FixedBytes}, providers::ProviderBuilder, sol};
-
+use tempfile;
 
 
 #[derive(Debug, Clone, Serialize)]
@@ -43,6 +43,13 @@ impl PublicInputs{
         v.extend(self.nullifier.iter().map(|b| byte(*b)));
         v.push(int(self.expiration_nonce));
         v
+    }
+
+    fn to_bytes(&self) -> Vec<u8> {
+        self.to_field_elements()
+            .iter()
+            .flat_map(|w| w.as_slice().iter().copied())
+            .collect()
     }
 }
 
@@ -254,10 +261,24 @@ pub async fn verify_proof_validity_on_chain(
     };
 }
 
+
+// there isn't a clean way to verify the proof using bb
+// we'll copy the proof and public inputs in a temp folder and then call the bb command
+// not a clean productiion way to handle proof verification
 pub async fn verify_proof_validity_off_chain(
     proof: &Vec<u8>,
     public_inputs: &PublicInputs,
 ) -> Result<bool> {
-    Ok(false)
+    let dir = tempfile::tempdir()?;
+
+    tokio::fs::write(dir.path().join("proof"),proof).await?;
+    tokio::fs::write(dir.path().join("public_inputs"),public_inputs.to_bytes()).await?;
+    let out = tokio::process::Command::new("bb")
+          .args(["verify", "-k", &env::var("VK_PATH")?,
+                 "-p", dir.path().join("proof").to_str().unwrap(),
+                 "-i", dir.path().join("public_inputs").to_str().unwrap(),
+                 "-t", "evm"])   // must match how the proof was generated
+          .output().await?;
+      Ok(out.status.success())
 }
 
